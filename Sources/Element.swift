@@ -80,11 +80,23 @@ final class SelectorResultCache {
             return tail
         }
 
+        // Digext patch: nodes link each other strongly both ways, so dropping only `head`, `tail` and the map left
+        // every node, and the elements it cached, alive in a cycle: each parsed page leaked. Unlink them all.
         @inline(__always)
         func clear() {
+            var node = head
+            while let current = node {
+                node = current.next
+                current.prev = nil
+                current.next = nil
+            }
             nodes.removeAll(keepingCapacity: true)
             head = nil
             tail = nil
+        }
+
+        deinit {
+            clear()
         }
 
         @inline(__always)
